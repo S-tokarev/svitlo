@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
+import android.app.AlarmManager
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
@@ -78,6 +79,7 @@ class MainActivity : ComponentActivity() {
                     onRegion = ::setRegion,
                     onOperator = ::setOperator,
                     onRequestNotifications = ::requestNotifications,
+                    onRequestExactAlarms = ::requestExactAlarms,
                     onRequestBattery = ::requestBattery,
                     onOpenSource = {
                         val group = screen.selection.group
@@ -124,6 +126,7 @@ class MainActivity : ComponentActivity() {
             region = store.region(),
             operatorId = store.operatorId(),
             notificationsGranted = notificationsGranted(),
+            exactAlarms = exactAlarmsAllowed(),
             batteryFree = batteryFree(),
         )
     }
@@ -282,6 +285,13 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
+    private fun requestExactAlarms() {
+        if (Build.VERSION.SDK_INT < 31) return
+        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+            .setData(Uri.parse("package:$packageName"))
+        runCatching { startActivity(intent) }
+    }
+
     private fun requestBattery() {
         val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
             .setData(Uri.parse("package:$packageName"))
@@ -289,7 +299,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updatePermissions() {
-        screen = screen.copy(notificationsGranted = notificationsGranted(), batteryFree = batteryFree())
+        screen = screen.copy(
+            notificationsGranted = notificationsGranted(),
+            exactAlarms = exactAlarmsAllowed(),
+            batteryFree = batteryFree(),
+        )
+    }
+
+    private fun exactAlarmsAllowed(): Boolean {
+        if (Build.VERSION.SDK_INT < 31) return true
+        return getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
     }
 
     private fun notificationsGranted(): Boolean {

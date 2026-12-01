@@ -91,6 +91,7 @@ fun MainScreen(
     onRegion: (String) -> Unit,
     onOperator: (String) -> Unit,
     onRequestNotifications: () -> Unit,
+    onRequestExactAlarms: () -> Unit,
     onRequestBattery: () -> Unit,
     onOpenSource: () -> Unit,
 ) {
@@ -364,6 +365,20 @@ fun MainScreen(
                         onClick = onRequestNotifications,
                         shape = RoundedCornerShape(14.dp),
                     ) { Text(L10n.allowNotifications()) }
+                }
+                if (!state.exactAlarms) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        L10n.exactAlarmHint(),
+                        color = LocalSvitloColors.current.muted,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = onRequestExactAlarms,
+                        shape = RoundedCornerShape(14.dp),
+                    ) { Text(L10n.allowExactAlarms()) }
                 }
                 if (!state.batteryFree) {
                     Spacer(Modifier.height(8.dp))

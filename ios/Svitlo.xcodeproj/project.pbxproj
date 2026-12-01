@@ -231,7 +231,7 @@
 			};
 			buildConfigurationList = A10000000000000000000070 /* Build configuration list for PBXProject "Svitlo" */;
 			compatibilityVersion = "Xcode 16.0";
-			developmentRegion = uk;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,

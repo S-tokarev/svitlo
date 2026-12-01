@@ -2,7 +2,7 @@ package ua.`in`.vyshgorod.svitlo.data
 
 import java.util.Locale
 
-/** Ukrainian is the base language. Russian and English follow the system language. */
+/** English is the base language. Ukrainian and Russian follow the system language. */
 enum class AppLanguage {
     Uk,
     Ru,
@@ -22,13 +22,13 @@ object L10n {
 
     private fun fromLocale(locale: Locale): AppLanguage {
         return when (locale.language.lowercase(Locale.ROOT)) {
+            "uk" -> AppLanguage.Uk
             "ru" -> AppLanguage.Ru
-            "en" -> AppLanguage.En
-            else -> AppLanguage.Uk
+            else -> AppLanguage.En
         }
     }
 
-    /** Empty or unknown code keeps the system language, with Ukrainian as the fallback. */
+    /** Empty or unknown code keeps the system language, with English as the fallback. */
     fun applyCode(code: String?) {
         language = when (code) {
             "uk" -> AppLanguage.Uk
@@ -105,6 +105,12 @@ object L10n {
         "From 23:00 to 07:00 Kyiv time, notifications stay silent.",
     )
     fun allowNotifications() = t("Дозволити сповіщення", "Разрешить уведомления", "Allow notifications")
+    fun exactAlarmHint() = t(
+        "Щоб попередження приходило вчасно, дозвольте точні нагадування.",
+        "Чтобы предупреждение приходило вовремя, разрешите точные напоминания.",
+        "Allow exact reminders so the warning arrives on time.",
+    )
+    fun allowExactAlarms() = t("Дозволити точні нагадування", "Разрешить точные напоминания", "Allow exact reminders")
     fun batteryHint() = t(
         "Щоб попередження приходило вчасно, дозвольте застосунку працювати у фоні.",
         "Чтобы предупреждение приходило вовремя, разрешите приложению работать в фоне.",

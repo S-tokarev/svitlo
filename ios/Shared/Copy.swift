@@ -1,6 +1,6 @@
 import Foundation
 
-/// Ukrainian is the base language. Russian and English follow the system language.
+/// English is the base language. Ukrainian and Russian follow the system language.
 enum AppLanguage {
     case uk
     case ru
@@ -12,12 +12,12 @@ enum Copy {
 
     static func systemLanguage() -> AppLanguage {
         let code = (Locale.preferredLanguages.first ?? Locale.current.identifier).lowercased()
+        if code.hasPrefix("uk") { return .uk }
         if code.hasPrefix("ru") { return .ru }
-        if code.hasPrefix("en") { return .en }
-        return .uk
+        return .en
     }
 
-    /// Empty or unknown code keeps the system language, with Ukrainian as the fallback.
+    /// Empty or unknown code keeps the system language, with English as the fallback.
     static func applyCode(_ code: String?) {
         switch code {
         case "uk": language = .uk

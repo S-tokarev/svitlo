@@ -7,9 +7,9 @@
 		<string>ua.in.vyshgorod.svitlo.refresh</string>
 	</array>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>uk</string>
+	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Графік світла</string>
+	<string>Power schedule</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -29,7 +29,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSUserNotificationsUsageDescription</key>
-	<string>Графік світла попереджає за 10 хвилин до вимкнення і повідомляє, коли за графіком світло увімкнули.</string>
+	<string>Power schedule warns you 10 minutes before an outage and tells you when the power comes back on schedule.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

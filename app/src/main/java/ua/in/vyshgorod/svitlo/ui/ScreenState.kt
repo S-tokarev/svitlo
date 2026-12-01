@@ -26,5 +26,6 @@ data class ScreenState(
     val region: String = Regions.KYIV_OBLAST,
     val operatorId: String = "",
     val notificationsGranted: Boolean = true,
+    val exactAlarms: Boolean = true,
     val batteryFree: Boolean = true,
 )
