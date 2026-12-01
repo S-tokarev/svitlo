@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ua.`in`.vyshgorod.svitlo.data.AddressHit
 import ua.`in`.vyshgorod.svitlo.data.AddressSearch
+import ua.`in`.vyshgorod.svitlo.data.AlertsEnergy
 import ua.`in`.vyshgorod.svitlo.data.AppLanguage
 import ua.`in`.vyshgorod.svitlo.data.L10n
 import ua.`in`.vyshgorod.svitlo.data.PowerPicture
@@ -19,8 +20,8 @@ import ua.`in`.vyshgorod.svitlo.data.ScheduleMath
 import ua.`in`.vyshgorod.svitlo.data.Selection
 import ua.`in`.vyshgorod.svitlo.data.Snapshot
 import ua.`in`.vyshgorod.svitlo.data.Regions
+import ua.`in`.vyshgorod.svitlo.data.PagesResting
 import ua.`in`.vyshgorod.svitlo.data.ScheduleLoad
-import ua.`in`.vyshgorod.svitlo.data.SvitloClient
 
 class DesktopModel {
     var selection by mutableStateOf(DesktopStore.loadSelection())
@@ -33,7 +34,6 @@ class DesktopModel {
     var language by mutableStateOf(AppLanguage.Uk)
     var region by mutableStateOf(DesktopStore.region())
     var operatorId by mutableStateOf(DesktopStore.operatorId())
-    var apiKey by mutableStateOf(DesktopStore.apiKey())
     var now by mutableStateOf(System.currentTimeMillis())
 
     init {
@@ -212,21 +212,23 @@ class DesktopModel {
         refresh()
     }
 
-    fun updateApiKey(value: String) {
-        val next = SvitloClient.normalizeApiKey(value)
-        if (next == apiKey) return
-        apiKey = next
-        DesktopStore.setApiKey(next)
-        refresh()
-    }
-
     private fun download(): Snapshot {
-        val parsed = ScheduleLoad.load(
-            DesktopStore.region(),
-            DesktopStore.operatorId(),
-            DesktopStore.apiKey(),
-            DesktopStore.cacheFile,
-        )
+        val parsed = try {
+            ScheduleLoad.load(
+                DesktopStore.region(),
+                DesktopStore.operatorId(),
+                DesktopStore.cacheFile,
+            )
+        } catch (_: PagesResting) {
+            val previous = DesktopStore.loadSnapshot()
+            if (previous != null && Regions.same(previous.region, DesktopStore.region())) return previous
+            val household = DesktopStore.operatorId().isBlank() ||
+                DesktopStore.operatorId() == AlertsEnergy.KYIV_OBLAST_DTEK
+            error(
+                if (Regions.same(DesktopStore.region(), Regions.KYIV_OBLAST) && household) L10n.bothSitesFailed()
+                else L10n.alertsFailed(),
+            )
+        }
         val next = Snapshot(
             fetchedAt = System.currentTimeMillis(),
             days = parsed.days,
@@ -241,12 +243,12 @@ class DesktopModel {
         )
         val previous = DesktopStore.loadSnapshot()
         if (previous != null && Regions.same(previous.region, next.region)) {
-            val targets = if (region != Regions.KYIV_OBLAST) {
+            val saved = if (region != Regions.KYIV_OBLAST) {
                 if (selection.group.isBlank()) emptyList() else listOf(selection.copy(street = null, house = null, city = null))
             } else {
                 watched()
             }
-            targets.forEach { place ->
+            ScheduleMath.placesForScheduleNotice(saved, region).forEach { place ->
                 if (!ScheduleMath.scheduleChanged(previous, next, place.group, next.fetchedAt)) return@forEach
                 val key = "plan:${place.placeKey}:" + ScheduleMath.planStamp(next, place.group)
                 if (DesktopStore.markNotified(key)) {

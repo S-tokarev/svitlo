@@ -6,7 +6,6 @@ import ua.`in`.vyshgorod.svitlo.data.AppLanguage
 import ua.`in`.vyshgorod.svitlo.data.Regions
 import ua.`in`.vyshgorod.svitlo.data.L10n
 import ua.`in`.vyshgorod.svitlo.data.Selection
-import ua.`in`.vyshgorod.svitlo.data.SvitloClient
 import ua.`in`.vyshgorod.svitlo.data.Snapshot
 import ua.`in`.vyshgorod.svitlo.data.SnapshotJson
 import java.io.File
@@ -32,6 +31,14 @@ object DesktopStore {
     val directory: File = File(System.getenv("APPDATA") ?: userData(), "Svitlo").apply { mkdirs() }
     private val file = File(directory, "state.json")
     val cacheFile = File(directory, "dtek-streets.json")
+
+    init {
+        val json = read()
+        if (json.has("alertsKey")) {
+            json.remove("alertsKey")
+            write(json)
+        }
+    }
 
     private fun userData(): String {
         val os = System.getProperty("os.name").lowercase()
@@ -139,10 +146,6 @@ object DesktopStore {
     fun operatorId(): String = read().optString("operator")
 
     fun setOperator(id: String) = put("operator", id)
-
-    fun apiKey(): String = SvitloClient.normalizeApiKey(read().optString("alertsKey"))
-
-    fun setApiKey(value: String) = put("alertsKey", SvitloClient.normalizeApiKey(value))
 
     fun lastDisplayOn(placeKey: String): Boolean? {
         val json = read()

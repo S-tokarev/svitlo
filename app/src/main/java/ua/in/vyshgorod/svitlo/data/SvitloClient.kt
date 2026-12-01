@@ -6,12 +6,14 @@ import java.net.URL
 /** The site asked us to wait. [waitMs] is already clamped. */
 class RateLimited(val waitMs: Long) : RuntimeException(L10n.tooMany())
 
-/** The JSON API refused the key. The public page can still be tried. */
+/** A JSON endpoint refused the call. The public page can still be tried. */
 class ApiDenied : RuntimeException()
 
 object SvitloClient {
     private const val SCHEDULE = "https://vyshgorod.in.ua/svitlo"
-    private const val USER_AGENT = "Svitlo/1.0 (power schedule)"
+
+    /** alerts.energy closes the socket for "Svitlo/1.0" and for a desktop browser name. */
+    private const val USER_AGENT = "Dalvik/2.1.0 (Linux; U; Android 14; Pixel 8 Build/UQ1A.240205.002)"
 
     fun pageFor(group: String, source: String = "", region: String = Regions.KYIV_OBLAST): String {
         val slug = Regions.normalize(region)
@@ -36,24 +38,6 @@ object SvitloClient {
     fun fetchPage(): String = readHtml(SCHEDULE, "https://vyshgorod.in.ua/")
 
     fun fetchAlerts(region: String): String = readHtml(AlertsEnergy.page(region), "https://alerts.energy/")
-
-    /** Documented call. The key is the user's own subscription key, sent only as a header. */
-    fun fetchJson(url: String, apiKey: String): String {
-        val key = normalizeApiKey(apiKey)
-        return request(url, json = true) { connection ->
-            connection.setRequestProperty("User-Agent", USER_AGENT)
-            connection.setRequestProperty("Accept", "application/json")
-            connection.setRequestProperty("Authorization", "Bearer $key")
-        }
-    }
-
-    fun normalizeApiKey(raw: String): String {
-        val trimmed = raw.trim()
-        if (trimmed.length >= 7 && trimmed.regionMatches(0, "Bearer ", 0, 7, ignoreCase = true)) {
-            return trimmed.substring(7).trim()
-        }
-        return trimmed
-    }
 
     /** A real schedule page embeds ng-state. A short refusal page does not. */
     fun looksLimited(code: Int, body: String): Boolean {

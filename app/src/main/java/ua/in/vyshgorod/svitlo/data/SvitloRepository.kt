@@ -44,7 +44,18 @@ object SvitloRepository {
     fun refreshBlocking(context: Context): Snapshot {
         val app = context.applicationContext
         val store = SvitloStore(app)
-        val parsed = ScheduleLoad.load(store.region(), store.operatorId(), store.apiKey(), addressCache(app))
+        val parsed = try {
+            ScheduleLoad.load(store.region(), store.operatorId(), addressCache(app))
+        } catch (_: PagesResting) {
+            AlarmScheduler.scheduleRefresh(app)
+            val previous = store.loadSnapshot()
+            if (previous != null && Regions.same(previous.region, store.region())) return previous
+            val household = store.operatorId().isBlank() || store.operatorId() == AlertsEnergy.KYIV_OBLAST_DTEK
+            error(
+                if (Regions.same(store.region(), Regions.KYIV_OBLAST) && household) L10n.bothSitesFailed()
+                else L10n.alertsFailed(),
+            )
+        }
         val snapshot = Snapshot(
             fetchedAt = System.currentTimeMillis(),
             days = parsed.days,
@@ -59,7 +70,7 @@ object SvitloRepository {
         )
         val previous = store.loadSnapshot()
         if (previous != null && Regions.same(previous.region, snapshot.region)) {
-            alertPlaces(store, snapshot).forEach { selection ->
+            ScheduleMath.placesForScheduleNotice(alertPlaces(store, snapshot), store.region()).forEach { selection ->
                 if (!ScheduleMath.scheduleChanged(previous, snapshot, selection.group, snapshot.fetchedAt)) return@forEach
                 val key = "plan:${selection.placeKey}:" + ScheduleMath.planStamp(snapshot, selection.group)
                 if (store.markNotified(key)) {

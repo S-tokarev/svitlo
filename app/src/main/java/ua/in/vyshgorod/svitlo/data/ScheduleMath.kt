@@ -283,8 +283,19 @@ object ScheduleMath {
     }
 
     /**
-     * True when a future calendar day in [next] has different outages for [group]
-     * than [previous]. A day that is already over does not count as a change.
+     * Saved streets are the only schedule-change notices for Kyiv oblast.
+     * A chosen group is used when no street is saved, and outside the oblast.
+     */
+    fun placesForScheduleNotice(places: List<Selection>, region: String): List<Selection> {
+        val named = places.filter { it.group.isNotBlank() && !it.street.isNullOrBlank() && !it.house.isNullOrBlank() }
+        if (Regions.same(region, Regions.KYIV_OBLAST) && named.isNotEmpty()) return named
+        return places.filter { it.group.isNotBlank() }
+    }
+
+    /**
+     * True when [group] has different outages on today or a later day.
+     * A finished day, another group, and a new publication time do not count.
+     * Touching intervals are the same plan.
      */
     fun scheduleChanged(previous: Snapshot, next: Snapshot, group: String, now: Long): Boolean {
         val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
@@ -351,7 +362,17 @@ object ScheduleMath {
     }
 
     private fun normalize(outages: List<Outage>?): List<Outage> {
-        return outages.orEmpty().sortedWith(compareBy({ it.startMin }, { it.endMin }))
+        val sorted = outages.orEmpty().sortedWith(compareBy({ it.startMin }, { it.endMin }))
+        val merged = mutableListOf<Outage>()
+        for (item in sorted) {
+            val last = merged.lastOrNull()
+            if (last != null && item.startMin <= last.endMin) {
+                merged[merged.lastIndex] = Outage(last.startMin, maxOf(last.endMin, item.endMin))
+            } else {
+                merged += item
+            }
+        }
+        return merged
     }
 
     private fun absoluteRanges(date: LocalDate, outages: List<Outage>): List<Range> {

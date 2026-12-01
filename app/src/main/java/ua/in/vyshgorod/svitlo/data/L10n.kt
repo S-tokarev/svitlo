@@ -214,13 +214,6 @@ object L10n {
         "Сайт просит подождать: слишком много запросов. Предыдущий график остаётся на экране.",
         "The site asked us to wait: too many requests. The previous schedule stays on screen.",
     )
-    fun apiKeySection() = t("Ключ API", "Ключ API", "API key")
-    fun apiKeyHint() = t(
-        "Свій ключ з кабінету alerts.energy. Тоді графік береться з API, а не зі сторінки, яку сайт блокує. Ключ лишається тільки на цьому пристрої.",
-        "Свой ключ из кабинета alerts.energy. Тогда график берётся из API, а не со страницы, которую сайт блокирует. Ключ остаётся только на этом устройстве.",
-        "Your key from the alerts.energy account. The schedule then comes from the API instead of the page the site blocks. The key stays on this device.",
-    )
-    fun saveKey() = t("Зберегти ключ", "Сохранить ключ", "Save key")
     fun fallbackCredit() = t(
         "Графік з alerts.energy: основний сайт не відповів",
         "График с alerts.energy: основной сайт не ответил",

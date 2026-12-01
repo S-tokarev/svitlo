@@ -9,6 +9,7 @@ import ua.`in`.vyshgorod.svitlo.data.AppLanguage
 import ua.`in`.vyshgorod.svitlo.data.DaySchedule
 import ua.`in`.vyshgorod.svitlo.data.L10n
 import ua.`in`.vyshgorod.svitlo.data.Outage
+import ua.`in`.vyshgorod.svitlo.data.Regions
 import ua.`in`.vyshgorod.svitlo.data.Selection
 import ua.`in`.vyshgorod.svitlo.data.Snapshot
 import ua.`in`.vyshgorod.svitlo.data.SvitloParser
@@ -216,6 +217,49 @@ class SvitloParserTest {
             DaySchedule("today", "10 ноября", "10.11.2026", "", mapOf("2.1" to listOf(Outage(0, 240)))),
         )
         assertTrue(ScheduleMath.scheduleChanged(rolled, edited, "2.1", now))
+    }
+
+    @Test
+    fun scheduleChangeIgnoresOtherGroupsAndARepublishedSplit() {
+        val now = LocalDate.of(2026, 11, 10).atTime(9, 0).atZone(ScheduleMath.zone).toInstant().toEpochMilli()
+        val before = snapshot(
+            now,
+            DaySchedule(
+                "today",
+                "10 ноября",
+                "10.11.2026",
+                "08:00",
+                mapOf(
+                    "2.1" to listOf(Outage(1080, 1140), Outage(1140, 1200)),
+                    "3.1" to listOf(Outage(0, 60)),
+                ),
+                mapOf("2.1" to "10.11.2026 08:00", "3.1" to "10.11.2026 08:00"),
+            ),
+        )
+        val republished = snapshot(
+            now,
+            DaySchedule(
+                "today",
+                "10 ноября",
+                "10.11.2026",
+                "12:00",
+                mapOf(
+                    "2.1" to listOf(Outage(1080, 1200)),
+                    "3.1" to listOf(Outage(0, 180)),
+                ),
+                mapOf("2.1" to "10.11.2026 12:00", "3.1" to "10.11.2026 12:00"),
+            ),
+        )
+        assertFalse(ScheduleMath.scheduleChanged(before, republished, "2.1", now))
+        assertTrue(ScheduleMath.scheduleChanged(before, republished, "3.1", now))
+        val notices = ScheduleMath.placesForScheduleNotice(
+            listOf(
+                Selection(group = "3.1"),
+                Selection(group = "2.1", street = "Шевченка", house = "10", city = "Вишгород"),
+            ),
+            Regions.KYIV_OBLAST,
+        )
+        assertEquals(listOf("2.1"), notices.map { it.group })
     }
 
     @Test

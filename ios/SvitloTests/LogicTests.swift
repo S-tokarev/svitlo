@@ -178,7 +178,19 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(SvitloClient.retryWaitMs("1"), 60_000)
         XCTAssertEqual(SvitloClient.retryWaitMs(nil), 600_000)
         XCTAssertEqual(SvitloClient.retryWaitMs("99999"), 1_800_000)
-        XCTAssertEqual(SvitloClient.normalizeApiKey("  Bearer secret  "), "secret")
+    }
+
+    func testHtmlPagesAreTakenAtMostOnceAnHour() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let start: Int64 = 1_700_000_000_000
+        XCTAssertTrue(PageGap.tryAcquire(PageGap.vyshgorod, at: start, directory: dir))
+        XCTAssertFalse(PageGap.tryAcquire(PageGap.vyshgorod, at: start + 59 * 60_000, directory: dir))
+        XCTAssertTrue(PageGap.tryAcquire(PageGap.vyshgorod, at: start + PageGap.intervalMs, directory: dir))
+        XCTAssertTrue(PageGap.tryAcquire(PageGap.alerts("kyiv"), at: start, directory: dir))
+        XCTAssertFalse(PageGap.tryAcquire(PageGap.alerts("kyiv"), at: start + 1, directory: dir))
+        XCTAssertTrue(PageGap.tryAcquire(PageGap.alerts("odesa"), at: start + 1, directory: dir))
     }
 
     func testYasnoMapsSlotsAndDropsASameDateTomorrow() {
@@ -321,6 +333,37 @@ final class LogicTests: XCTestCase {
             DaySchedule(day: "today", label: "10 ноября", updatedDate: "10.11.2026", updatedTime: "", groups: ["2.1": [Outage(startMin: 0, endMin: 240)]], groupUpdated: [:]),
         ])
         XCTAssertTrue(ScheduleMath.scheduleChanged(previous: rolled, next: edited, group: "2.1", now: now))
+    }
+
+    func testScheduleChangeIgnoresOtherGroupsAndARepublishedSplit() {
+        let now = kyiv(2026, 11, 10, 9, 0)
+        let before = snapshot(now, days: [
+            DaySchedule(
+                day: "today", label: "10 ноября", updatedDate: "10.11.2026", updatedTime: "08:00",
+                groups: [
+                    "2.1": [Outage(startMin: 1080, endMin: 1140), Outage(startMin: 1140, endMin: 1200)],
+                    "3.1": [Outage(startMin: 0, endMin: 60)],
+                ],
+                groupUpdated: ["2.1": "10.11.2026 08:00", "3.1": "10.11.2026 08:00"]
+            ),
+        ])
+        let republished = snapshot(now, days: [
+            DaySchedule(
+                day: "today", label: "10 ноября", updatedDate: "10.11.2026", updatedTime: "12:00",
+                groups: [
+                    "2.1": [Outage(startMin: 1080, endMin: 1200)],
+                    "3.1": [Outage(startMin: 0, endMin: 180)],
+                ],
+                groupUpdated: ["2.1": "10.11.2026 12:00", "3.1": "10.11.2026 12:00"]
+            ),
+        ])
+        XCTAssertFalse(ScheduleMath.scheduleChanged(previous: before, next: republished, group: "2.1", now: now))
+        XCTAssertTrue(ScheduleMath.scheduleChanged(previous: republished, next: before, group: "3.1", now: now))
+        let notices = ScheduleMath.placesForScheduleNotice([
+            Selection(group: "3.1"),
+            Selection(group: "2.1", street: "Шевченка", house: "10", city: "Вишгород"),
+        ], region: Regions.kyivOblast)
+        XCTAssertEqual(notices.map(\.group), ["2.1"])
     }
 
     func testQuietHoursCoverNightButNotEvening() {

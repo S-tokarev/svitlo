@@ -34,9 +34,17 @@ enum ScheduleRefresh {
     static func run() async throws {
         let requestedRegion = AppStore.region()
         let requestedOperator = AppStore.operatorId()
-        let requestedKey = AppStore.apiKey()
-        let parsed = try await ScheduleLoad.load(region: requestedRegion, operatorId: requestedOperator, apiKey: requestedKey)
-        if !Regions.same(requestedRegion, AppStore.region()) || AppStore.operatorId() != requestedOperator || AppStore.apiKey() != requestedKey { return }
+        let parsed: ParsedPage
+        do {
+            parsed = try await ScheduleLoad.load(region: requestedRegion, operatorId: requestedOperator)
+        } catch is PagesResting {
+            if AppStore.loadSnapshot() != nil { return }
+            let household = requestedOperator.isEmpty || requestedOperator == AlertsEnergy.kyivOblastDtek
+            let message = Regions.same(requestedRegion, Regions.kyivOblast) && household
+                ? Copy.bothSitesFailed() : Copy.alertsFailed()
+            throw SvitloError.message(message)
+        }
+        if !Regions.same(requestedRegion, AppStore.region()) || AppStore.operatorId() != requestedOperator { return }
         let previous = AppStore.loadSnapshot()
         let snapshot = Snapshot(
             fetchedAt: ScheduleMath.millis(Date()),
@@ -51,8 +59,10 @@ enum ScheduleRefresh {
             operators: parsed.operators
         )
         if let previous, Regions.same(previous.region, snapshot.region) {
-            for place in alertPlaces(snapshot) where !place.group.isEmpty &&
-                ScheduleMath.scheduleChanged(previous: previous, next: snapshot, group: place.group, now: snapshot.fetchedAt) {
+            let places = ScheduleMath.placesForScheduleNotice(alertPlaces(snapshot), region: AppStore.region())
+            for place in places where ScheduleMath.scheduleChanged(
+                previous: previous, next: snapshot, group: place.group, now: snapshot.fetchedAt
+            ) {
                 Notifier.scheduleChanged(selection: place)
             }
         }
@@ -92,11 +102,11 @@ final class AppModel: ObservableObject {
     @Published var language = AppStore.resolvedLanguage()
     @Published var region = AppStore.region()
     @Published var operatorId = AppStore.operatorId()
-    @Published var apiKey = AppStore.apiKey()
     @Published var now = Date()
 
     init() {
         Copy.language = language
+        AppGroup.defaults.removeObject(forKey: "alertsKey")
     }
 
     private var clock: Task<Void, Never>?
@@ -263,14 +273,6 @@ final class AppModel: ObservableObject {
         if id == current { return }
         operatorId = id
         AppStore.setOperator(id)
-        Task { await refresh() }
-    }
-
-    func setApiKey(_ value: String) {
-        let next = SvitloClient.normalizeApiKey(value)
-        if next == apiKey { return }
-        apiKey = next
-        AppStore.setApiKey(next)
         Task { await refresh() }
     }
 

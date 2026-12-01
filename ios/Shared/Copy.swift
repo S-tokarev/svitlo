@@ -262,15 +262,6 @@ enum Copy {
             "The site asked us to wait: too many requests. The previous schedule stays on screen."
         )
     }
-    static func apiKeySection() -> String { t("Ключ API", "Ключ API", "API key") }
-    static func apiKeyHint() -> String {
-        t(
-            "Свій ключ з кабінету alerts.energy. Тоді графік береться з API, а не зі сторінки, яку сайт блокує. Ключ лишається тільки на цьому пристрої.",
-            "Свой ключ из кабинета alerts.energy. Тогда график берётся из API, а не со страницы, которую сайт блокирует. Ключ остаётся только на этом устройстве.",
-            "Your key from the alerts.energy account. The schedule then comes from the API instead of the page the site blocks. The key stays on this device."
-        )
-    }
-    static func saveKey() -> String { t("Зберегти ключ", "Сохранить ключ", "Save key") }
     static func alertsCredit() -> String {
         t("Графік з alerts.energy", "График с alerts.energy", "Schedule from alerts.energy")
     }

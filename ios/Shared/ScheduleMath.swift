@@ -177,6 +177,17 @@ enum ScheduleMath {
         return (major, minor)
     }
 
+    /// Saved streets are the only schedule-change notices for Kyiv oblast.
+    /// A chosen group is used when no street is saved, and outside the oblast.
+    static func placesForScheduleNotice(_ places: [Selection], region: String) -> [Selection] {
+        let named = places.filter { !$0.group.isEmpty && !($0.street ?? "").isEmpty && !($0.house ?? "").isEmpty }
+        if Regions.same(region, Regions.kyivOblast) && !named.isEmpty { return named }
+        return places.filter { !$0.group.isEmpty }
+    }
+
+    /// True when `group` has different outages on today or a later day.
+    /// A finished day, another group, and a new publication time do not count.
+    /// Touching intervals are the same plan.
     static func scheduleChanged(previous: Snapshot, next: Snapshot, group: String, now: Int64) -> Bool {
         let today = startOfDay(date(from: now))
         let old = plans(previous, group)
@@ -277,10 +288,19 @@ enum ScheduleMath {
     }
 
     private static func normalize(_ outages: [Outage]?) -> [Outage] {
-        (outages ?? []).sorted { lhs, rhs in
+        let sorted = (outages ?? []).sorted { lhs, rhs in
             if lhs.startMin != rhs.startMin { return lhs.startMin < rhs.startMin }
             return lhs.endMin < rhs.endMin
         }
+        var merged: [Outage] = []
+        for item in sorted {
+            if let last = merged.last, item.startMin <= last.endMin {
+                merged[merged.count - 1] = Outage(startMin: last.startMin, endMin: max(last.endMin, item.endMin))
+            } else {
+                merged.append(item)
+            }
+        }
+        return merged
     }
 
     private static func absoluteRanges(_ day: Date, _ outages: [Outage]) -> [Range] {

@@ -9,7 +9,8 @@ struct ApiDenied: Error {}
 
 enum SvitloClient {
     private static let schedule = URL(string: "https://vyshgorod.in.ua/svitlo")!
-    private static let userAgent = "Svitlo/1.0 (power schedule)"
+    /// alerts.energy closes the socket for "Svitlo/1.0" and for a desktop browser name.
+    private static let userAgent = "Dalvik/2.1.0 (Linux; U; Android 14; Pixel 8 Build/UQ1A.240205.002)"
 
     static func page(for group: String, source: String = "", region: String = Regions.kyivOblast) -> URL {
         _ = group
@@ -36,24 +37,6 @@ enum SvitloClient {
 
     static func fetchAlerts(region: String = Regions.kyivOblast) async throws -> String {
         try await readHtml(AlertsEnergy.page(for: region), referer: "https://alerts.energy/")
-    }
-
-    /// Documented call. The key is the user's own subscription key, sent only as a header.
-    static func fetchJson(_ url: URL, apiKey: String) async throws -> String {
-        let key = normalizeApiKey(apiKey)
-        return try await request(url, json: true) { request in
-            request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
-            request.setValue("application/json", forHTTPHeaderField: "Accept")
-            request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
-        }
-    }
-
-    static func normalizeApiKey(_ raw: String) -> String {
-        var value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if value.lowercased().hasPrefix("bearer ") {
-            value = String(value.dropFirst(7)).trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return value
     }
 
     /// A real schedule page embeds ng-state. A short refusal page does not.

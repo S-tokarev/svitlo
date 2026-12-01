@@ -183,7 +183,6 @@ class AlertsEnergyTest {
         assertEquals(60_000L, SvitloClient.retryWaitMs("1"))
         assertEquals(600_000L, SvitloClient.retryWaitMs(null))
         assertEquals(1_800_000L, SvitloClient.retryWaitMs("99999"))
-        assertEquals("secret", SvitloClient.normalizeApiKey("  Bearer secret  "))
     }
 
     @Test
